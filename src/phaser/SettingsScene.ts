@@ -64,8 +64,14 @@ export class SettingsScene extends Phaser.Scene {
         toggle: () => app.setSettings({ music: !app.settings.music }),
       },
       {
+        label: 'Particles',
+        detail: 'Little bursts when cars arrive and levels clear.',
+        active: () => app.settings.particles,
+        toggle: () => app.setSettings({ particles: !app.settings.particles }),
+      },
+      {
         label: 'Reduced motion',
-        detail: 'Calmer menus and no endless bobbing.',
+        detail: 'Calmer menus, no extra motion bursts.',
         active: () => app.settings.reducedMotion,
         toggle: () => app.setSettings({ reducedMotion: !app.settings.reducedMotion }),
       },

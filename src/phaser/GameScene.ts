@@ -62,6 +62,8 @@ export class GameScene extends Phaser.Scene {
   private running = false
   private paused = false
   private accumulator = 0
+  private celebratedArrivals = new Set<string>()
+  private particleBursts = 0
   private overlay: Phaser.GameObjects.Container | null = null
 
   private root!: Phaser.GameObjects.Container
@@ -101,6 +103,8 @@ export class GameScene extends Phaser.Scene {
     this.running = false
     this.paused = false
     this.accumulator = 0
+    this.celebratedArrivals.clear()
+    this.particleBursts = 0
     this.overlay = null
     this.sandboxLevel = null
   }
@@ -587,6 +591,7 @@ export class GameScene extends Phaser.Scene {
     if (this.overlay) this.overlay.destroy(true)
     this.overlay = null
     this.simulation = createSimulation(this.graph, this.level, this.routes)
+    this.celebratedArrivals = new Set(this.simulation.vehicles.filter((vehicle) => vehicle.arrived).map((vehicle) => vehicle.id))
     this.running = true
     this.paused = false
     this.accumulator = 0
@@ -639,8 +644,41 @@ export class GameScene extends Phaser.Scene {
       if (this.simulation.status !== 'running') break
     }
     this.city.updateCars(this.routes, { vehicles: this.simulation.vehicles })
+    // Emit only once per real arrival, never for static destinations or redraws.
+    for (const vehicle of this.simulation.vehicles) {
+      if (!vehicle.arrived || this.celebratedArrivals.has(vehicle.id)) continue
+      this.celebratedArrivals.add(vehicle.id)
+      const goal = vehicle.route[vehicle.route.length - 1]
+      if (goal) {
+        const point = this.city.point(goal)
+        this.burstAt(point.x, point.y, COLORS[vehicle.color].hex, 9)
+      }
+    }
     this.updateHud()
     if (this.simulation.status !== 'running') this.finish(this.simulation.status)
+  }
+
+  private burstAt(x: number, y: number, color: number, count: number): void {
+    if (!app.settings.particles || app.reducedMotion ||
+        (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)) return
+    this.particleBursts += 1
+    for (let index = 0; index < count; index += 1) {
+      const angle = (index / count) * Math.PI * 2
+      const distance = 23 + (index % 4) * 8
+      const dot = this.add.circle(x, y, 3 + (index % 3), index % 3 === 0 ? 0xfff5d0 : color, 0.98)
+      dot.setName('arrival-particle')
+      this.root.add(dot)
+      this.tweens.add({
+        targets: dot,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance - 10,
+        scale: 0.15,
+        alpha: 0,
+        duration: 330 + (index % 4) * 45,
+        ease: 'Quad.Out',
+        onComplete: () => dot.destroy(),
+      })
+    }
   }
 
   private finish(status: string): void {
@@ -727,6 +765,7 @@ export class GameScene extends Phaser.Scene {
       button(this, DESIGN_W / 2, 780, 250, 44, '☕ Buy me a coffee', () => openTipJar(), { fill: CREAM, size: 15 }),
     )
     this.overlay = overlay
+    this.burstAt(DESIGN_W / 2, 468, GOLD, 18)
   }
 
   private showFailure(status: string): void {
@@ -1037,6 +1076,7 @@ export class GameScene extends Phaser.Scene {
     vehicles: { id: string; start: string; goal: string; kind: string; color: string; shape: string }[]
     status: string | null
     time: number
+    particleBursts: number
   } {
     const nodes: Record<string, { x: number; y: number }> = {}
     for (const id of this.graph.nodes.keys()) nodes[id] = this.city.point(id)
@@ -1062,6 +1102,7 @@ export class GameScene extends Phaser.Scene {
       })),
       status: this.simulation?.status ?? null,
       time: this.simulation?.time ?? 0,
+      particleBursts: this.particleBursts,
     }
   }
 
