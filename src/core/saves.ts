@@ -12,6 +12,7 @@ export interface LevelRecord {
 export interface Settings {
   sound: boolean
   music: boolean
+  particles: boolean
   reducedMotion: boolean
   highContrast: boolean
   /** Simulation speed multiplier: 0.5 slow, 1 normal, 1.6 fast. */
@@ -86,7 +87,7 @@ export function defaultStore(): SaveStore {
 }
 
 export function defaultSettings(): Settings {
-  return { sound: true, music: true, reducedMotion: false, highContrast: false, speed: 1 }
+  return { sound: true, music: true, particles: true, reducedMotion: false, highContrast: false, speed: 1 }
 }
 
 export function defaultProgress(): Progress {
@@ -140,6 +141,7 @@ export function sanitizeProgress(raw: unknown): Progress {
     clean.settings = {
       sound: bool(settings.sound, true),
       music: bool(settings.music, true),
+      particles: bool(settings.particles, true),
       reducedMotion: bool(settings.reducedMotion, false),
       highContrast: bool(settings.highContrast, false),
       speed: clampNumber(settings.speed, 0.5, 1.6, 1),

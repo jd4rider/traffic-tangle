@@ -68,6 +68,16 @@ describe('saves', () => {
     expect(starsFor(30, 10, 0)).toBe(1)
   })
 
+  it('defaults particles on for legacy saves and keeps them separate from sound', () => {
+    const legacy = sanitizeProgress({ settings: { sound: false } })
+    expect(legacy.settings.particles).toBe(true)
+    const updated = updateSettings(legacy, { sound: true, particles: false })
+    expect(updated.settings.sound).toBe(true)
+    expect(updated.settings.particles).toBe(false)
+    expect(loadProgress().settings.particles).toBe(false)
+    expect(sanitizeProgress({ settings: { particles: 'false' } }).settings.particles).toBe(true)
+  })
+
   it('keeps settings changes', () => {
     const progress = updateSettings(defaultProgress(), { sound: false, speed: 1.6 })
     expect(progress.settings.sound).toBe(false)
